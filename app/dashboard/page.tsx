@@ -1,6 +1,6 @@
 import Link from "next/link";
 import { pool, STATUTS } from "@/lib/db";
-import { supprimer, deconnexion } from "./actions";
+import { supprimer } from "./actions";
 export const dynamic = "force-dynamic";
 const TAILLE = 50;
 export default async function Dashboard({ searchParams }: { searchParams: Promise<{ q?: string; statut?: string; page?: string }> }) {
@@ -15,11 +15,10 @@ export default async function Dashboard({ searchParams }: { searchParams: Promis
   const n = (s: string) => stats.rows.find(r => r.s === s)?.n ?? 0;
   const pages = Math.max(1, Math.ceil(total.rows[0].n / TAILLE));
   const lien = (np: number) => `/dashboard?${new URLSearchParams({ q, statut, page: String(np) })}`;
-  return <main className="mx-auto max-w-7xl p-4 md:p-8">
+  return <main className="w-full px-4 py-6 md:px-8">
     <header className="mb-6 flex flex-wrap items-center justify-between gap-3">
-      <h1 className="text-2xl font-bold">Prospects</h1>
-      <div className="flex gap-2"><Link href="/dashboard/nouveau" className="btn">Ajouter un prospect</Link>
-        <form action={deconnexion}><button className="btn-ghost">Se déconnecter</button></form></div>
+      <h1 className="text-4xl">Prospects</h1>
+      <div className="flex gap-2"><Link href="/dashboard/nouveau" className="btn">Ajouter un prospect</Link></div>
     </header>
     <section className="mb-6 flex flex-wrap gap-x-8 gap-y-2 border-y border-line py-3 text-sm">
       {STATUTS.map(s => <Link key={s} href={`/dashboard?statut=${s}`} className="hover:underline"><b className="mr-1 text-lg">{n(s)}</b>{s.replace("_", " ")}</Link>)}
@@ -29,7 +28,7 @@ export default async function Dashboard({ searchParams }: { searchParams: Promis
       <select name="statut" defaultValue={statut} className="input w-auto"><option value="">Tous les statuts</option>{STATUTS.map(s => <option key={s}>{s}</option>)}</select>
       <button className="btn-ghost">Filtrer</button>
     </form>
-    <div className="overflow-x-auto rounded-lg border border-line bg-white">
+    <div className="overflow-x-auto rounded-2xl border border-line bg-card">
       <table className="w-full text-left text-sm">
         <thead className="border-b border-line bg-paper"><tr>{["Entreprise", "Email", "Téléphone", "Localisation", "Statut", ""].map(h => <th key={h} className="p-3">{h}</th>)}</tr></thead>
         <tbody>{liste.rows.map(r => <tr key={r.id} className="border-b border-line last:border-0">

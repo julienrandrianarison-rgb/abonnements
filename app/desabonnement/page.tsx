@@ -10,7 +10,7 @@ async function desabonner(f: FormData) {
 }
 export default async function Page({ searchParams }: { searchParams: Promise<{ token?: string; ok?: string }> }) {
   const { token, ok } = await searchParams;
-  const box = "mx-auto mt-16 max-w-lg rounded-lg border border-line bg-white p-6";
+  const box = "mx-auto mt-16 max-w-lg rounded-2xl border border-line bg-card p-6";
   if (ok) return <main className={box}><h1 className="text-xl font-bold">Vous êtes désabonné</h1><p className="mt-2">Vous ne recevrez plus nos emails.</p></main>;
   const r = token ? (await pool.query("SELECT email_principal FROM prospects_entreprises WHERE token_desabonnement=$1", [token])).rows[0] : null;
   if (!r) return <main className={box}><h1 className="text-xl font-bold">Lien invalide</h1><p className="mt-2">Ce lien de désabonnement est incorrect ou expiré. Utilisez le lien présent dans votre dernier email.</p></main>;

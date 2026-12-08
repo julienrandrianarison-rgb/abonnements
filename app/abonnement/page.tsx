@@ -18,7 +18,7 @@ async function abonner(f: FormData) {
 }
 export default async function Page({ searchParams }: { searchParams: Promise<{ ok?: string; e?: string }> }) {
   const { ok, e } = await searchParams;
-  const box = "mx-auto mt-16 max-w-lg rounded-lg border border-line bg-white p-6";
+  const box = "mx-auto mt-16 max-w-lg rounded-2xl border border-line bg-card p-6";
   if (ok) return <main className={box}><h1 className="text-xl font-bold">Inscription enregistrée</h1><p className="mt-2">Merci, vous recevrez notre newsletter.</p></main>;
   return <main className={box}>
     <h1 className="text-xl font-bold">S’abonner à la newsletter</h1>

@@ -11,12 +11,12 @@ export default async function Edition({ params }: { params: Promise<{ id: string
   if (id !== "nouveau") { const q = await pool.query("SELECT * FROM prospects_entreprises WHERE id=$1", [id]); if (!q.rows[0]) notFound(); r = q.rows[0]; }
   const h = await headers();
   const lienDesabo = r.token_desabonnement && `https://${h.get("host")}/desabonnement?token=${r.token_desabonnement}`;
-  return <main className="mx-auto max-w-2xl p-4 md:p-8">
+  return <main className="w-full px-4 py-6 md:px-8">
     <Link href="/dashboard" className="text-sm text-brand underline">Retour à la liste</Link>
-    <h1 className="my-4 text-2xl font-bold">{r.id ? r.nom_entreprise : "Nouveau prospect"}</h1>
-    <form action={enregistrer} className="space-y-4 rounded-lg border border-line bg-white p-6">
+    <h1 className="my-4 text-4xl">{r.id ? r.nom_entreprise : "Nouveau prospect"}</h1>
+    <form action={enregistrer} className="space-y-4 rounded-2xl border border-line bg-card p-6">
       {r.id && <input type="hidden" name="id" value={r.id} />}
-      <div className="grid gap-4 md:grid-cols-2">{F.map(([n, l]) => <div key={n}><label>{l}</label><input name={n} defaultValue={r[n] ?? ""} required={n === "nom_entreprise"} className="input" /></div>)}
+      <div className="grid gap-4 md:grid-cols-2 xl:grid-cols-4">{F.map(([n, l]) => <div key={n}><label>{l}</label><input name={n} defaultValue={r[n] ?? ""} required={n === "nom_entreprise"} className="input" /></div>)}
         <div><label>Statut</label><select name="statut_abonnement" defaultValue={r.statut_abonnement} className="input">{STATUTS.map(s => <option key={s}>{s}</option>)}</select></div></div>
       <div><label>Notes</label><textarea name="notes_prospection" defaultValue={r.notes_prospection ?? ""} rows={3} className="input" /></div>
       <p className="flex items-center gap-2 text-sm"><input type="checkbox" name="email_invalide" id="inv" defaultChecked={r.email_invalide} /><label htmlFor="inv" className="m-0">Email invalide</label></p>

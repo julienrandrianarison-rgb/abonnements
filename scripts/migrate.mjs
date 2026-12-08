@@ -20,6 +20,9 @@ const migrations = [
    CREATE INDEX IF NOT EXISTS idx_prospects_statut_abo ON prospects_entreprises (statut_abonnement);`],
   ["002_tokens", `UPDATE prospects_entreprises SET token_desabonnement = md5(random()::text || id::text || clock_timestamp()::text) || md5(random()::text) WHERE token_desabonnement IS NULL;
    CREATE INDEX IF NOT EXISTS idx_prospects_email_principal ON prospects_entreprises (lower(email_principal));`],
+  ["003_email_contenus", `CREATE TABLE IF NOT EXISTS email_contenus (id serial PRIMARY KEY, email_id integer NOT NULL, html_brut text NOT NULL,
+   titre_brut text, created_at timestamptz DEFAULT CURRENT_TIMESTAMP, texte_brut text);
+   CREATE INDEX IF NOT EXISTS idx_email_contenus_email_id ON email_contenus (email_id);`],
 ];
 await c.connect();
 await c.query("CREATE TABLE IF NOT EXISTS schema_migrations (nom text PRIMARY KEY, applique_le timestamptz DEFAULT now())");
