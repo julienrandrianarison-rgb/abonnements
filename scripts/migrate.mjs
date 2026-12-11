@@ -23,6 +23,30 @@ const migrations = [
   ["003_email_contenus", `CREATE TABLE IF NOT EXISTS email_contenus (id serial PRIMARY KEY, email_id integer NOT NULL, html_brut text NOT NULL,
    titre_brut text, created_at timestamptz DEFAULT CURRENT_TIMESTAMP, texte_brut text);
    CREATE INDEX IF NOT EXISTS idx_email_contenus_email_id ON email_contenus (email_id);`],
+  // Campagnes : table campagne_mailing, colonnes d'envoi + id_campagne sur email_contenus (1 campagne -> N templates),
+  // table de liaison campagne_prospects (N campagnes <-> N prospects). Idempotent : ne touche pas aux objets déjà créés en production.
+  ["004_campagnes", `CREATE SEQUENCE IF NOT EXISTS campagne_mailing_id_seq;
+   CREATE TABLE IF NOT EXISTS campagne_mailing (id bigint PRIMARY KEY DEFAULT nextval('campagne_mailing_id_seq'), nom text NOT NULL,
+   description text, statut text NOT NULL DEFAULT 'brouillon', date_debut timestamp, date_fin timestamp,
+   created_at timestamp NOT NULL DEFAULT CURRENT_TIMESTAMP, updated_at timestamp NOT NULL DEFAULT CURRENT_TIMESTAMP);
+   ALTER TABLE email_contenus ADD COLUMN IF NOT EXISTS sent_email boolean NOT NULL DEFAULT false,
+     ADD COLUMN IF NOT EXISTS date_sent_email timestamp, ADD COLUMN IF NOT EXISTS status_sent_email integer NOT NULL DEFAULT 0,
+     ADD COLUMN IF NOT EXISTS id_campagne bigint;
+   DO $$ BEGIN
+     IF NOT EXISTS (SELECT 1 FROM pg_constraint WHERE conname = 'fk_email_contenus_campagne') THEN
+       ALTER TABLE email_contenus ADD CONSTRAINT fk_email_contenus_campagne FOREIGN KEY (id_campagne) REFERENCES campagne_mailing (id) ON DELETE SET NULL;
+     END IF; END $$;
+   CREATE INDEX IF NOT EXISTS idx_email_contenus_id_campagne ON email_contenus (id_campagne);
+   CREATE INDEX IF NOT EXISTS idx_campagne_mailing_statut ON campagne_mailing (statut);
+   CREATE TABLE IF NOT EXISTS campagne_prospects (id bigserial PRIMARY KEY,
+     id_campagne bigint NOT NULL REFERENCES campagne_mailing (id) ON DELETE CASCADE,
+     id_prospect bigint NOT NULL REFERENCES prospects_entreprises (id) ON DELETE CASCADE,
+     id_email_contenu integer REFERENCES email_contenus (id) ON DELETE SET NULL,
+     statut_envoi varchar(20) NOT NULL DEFAULT 'en_attente' CHECK (statut_envoi IN ('en_attente','envoye','ouvert','clique','erreur','exclu')),
+     date_ajout timestamptz NOT NULL DEFAULT now(), date_envoi timestamptz,
+     CONSTRAINT campagne_prospects_unique UNIQUE (id_campagne, id_prospect));
+   CREATE INDEX IF NOT EXISTS idx_campagne_prospects_prospect ON campagne_prospects (id_prospect);
+   CREATE INDEX IF NOT EXISTS idx_campagne_prospects_email ON campagne_prospects (id_email_contenu);`],
 ];
 await c.connect();
 await c.query("CREATE TABLE IF NOT EXISTS schema_migrations (nom text PRIMARY KEY, applique_le timestamptz DEFAULT now())");

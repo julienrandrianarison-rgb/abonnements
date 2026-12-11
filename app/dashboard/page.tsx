@@ -1,6 +1,9 @@
 import Link from "next/link";
 import { pool, STATUTS } from "@/lib/db";
 import { supprimer } from "./actions";
+import Badge from "@/components/Badge";
+import BoutonConfirmer from "@/components/BoutonConfirmer";
+import { libelle } from "@/lib/ui";
 export const dynamic = "force-dynamic";
 const TAILLE = 50;
 export default async function Dashboard({ searchParams }: { searchParams: Promise<{ q?: string; statut?: string; page?: string }> }) {
@@ -17,32 +20,43 @@ export default async function Dashboard({ searchParams }: { searchParams: Promis
   const lien = (np: number) => `/dashboard?${new URLSearchParams({ q, statut, page: String(np) })}`;
   return <main className="w-full px-4 py-6 md:px-8">
     <header className="mb-6 flex flex-wrap items-center justify-between gap-3">
-      <h1 className="text-4xl">Prospects</h1>
+      <h1 className="text-3xl md:text-4xl">Prospects</h1>
       <div className="flex gap-2"><Link href="/dashboard/nouveau" className="btn">Ajouter un prospect</Link></div>
     </header>
     <section className="mb-6 flex flex-wrap gap-x-8 gap-y-2 border-y border-line py-3 text-sm">
-      {STATUTS.map(s => <Link key={s} href={`/dashboard?statut=${s}`} className="hover:underline"><b className="mr-1 text-lg">{n(s)}</b>{s.replace("_", " ")}</Link>)}
+      {STATUTS.map(s => <Link key={s} href={`/dashboard?statut=${s}`} className="hover:underline"><b className="mr-1 text-lg">{n(s)}</b>{libelle(s)}</Link>)}
     </section>
     <form className="mb-4 flex flex-wrap gap-2">
-      <input name="q" defaultValue={q} placeholder="Rechercher un nom, un email, une ville" className="input max-w-md" />
-      <select name="statut" defaultValue={statut} className="input w-auto"><option value="">Tous les statuts</option>{STATUTS.map(s => <option key={s}>{s}</option>)}</select>
+      <input name="q" defaultValue={q} placeholder="Rechercher un nom, un email, une ville" className="input flex-1 basis-60 sm:max-w-md" />
+      <select name="statut" defaultValue={statut} className="input w-auto flex-1 sm:flex-none"><option value="">Tous les statuts</option>{STATUTS.map(s => <option key={s} value={s}>{libelle(s)}</option>)}</select>
       <button className="btn-ghost">Filtrer</button>
     </form>
-    <div className="overflow-x-auto rounded-2xl border border-line bg-card">
+    {/* Mobile : cartes */}
+    <ul className="space-y-3 md:hidden">{liste.rows.map(r => <li key={r.id} className="carte p-4">
+      <div className="flex items-start justify-between gap-3"><Link href={`/dashboard/${r.id}`} className="min-w-0 break-words font-semibold">{r.nom_entreprise}</Link><Badge s={r.statut_abonnement} /></div>
+      <p className={`mt-1 break-all text-sm ${r.email_invalide ? "text-danger line-through" : "text-muted"}`}>{r.email_principal ?? "sans email"}</p>
+      <p className="text-sm text-muted">{[r.telephone_principal, r.localisation].filter(Boolean).join(" · ") || "—"}</p>
+      <div className="mt-3 flex gap-4 text-sm"><Link href={`/dashboard/${r.id}`} className="text-brand underline">Modifier</Link>
+        <form action={supprimer}><input type="hidden" name="id" value={r.id} /><BoutonConfirmer message={`Supprimer ${r.nom_entreprise} ?`} className="text-danger underline">Supprimer</BoutonConfirmer></form></div>
+    </li>)}
+      {!liste.rows.length && <li className="carte p-6 text-center text-sm">Aucun prospect ne correspond. Modifiez la recherche ou ajoutez-en un.</li>}</ul>
+
+    {/* Bureau : tableau */}
+    <div className="carte hidden overflow-x-auto md:block">
       <table className="w-full text-left text-sm">
-        <thead className="border-b border-line bg-paper"><tr>{["Entreprise", "Email", "Téléphone", "Localisation", "Statut", ""].map(h => <th key={h} className="p-3">{h}</th>)}</tr></thead>
+        <thead className="border-b border-line bg-paper"><tr>{["Entreprise", "Email", "Téléphone", "Localisation", "Statut", ""].map(h => <th key={h} className="whitespace-nowrap p-3">{h}</th>)}</tr></thead>
         <tbody>{liste.rows.map(r => <tr key={r.id} className="border-b border-line last:border-0">
           <td className="p-3 font-semibold">{r.nom_entreprise}</td>
-          <td className={`p-3 ${r.email_invalide ? "text-danger line-through" : ""}`}>{r.email_principal ?? "—"}</td>
-          <td className="p-3">{r.telephone_principal ?? "—"}</td><td className="p-3">{r.localisation ?? "—"}</td>
-          <td className="p-3"><span className={`rounded px-2 py-0.5 text-xs font-semibold ${r.statut_abonnement === "abonne" ? "bg-brand/10 text-brand" : r.statut_abonnement === "non_abonne" ? "bg-paper" : "bg-danger/10 text-danger"}`}>{r.statut_abonnement}</span></td>
-          <td className="flex gap-3 p-3"><Link href={`/dashboard/${r.id}`} className="text-brand underline">Modifier</Link>
-            <form action={supprimer}><input type="hidden" name="id" value={r.id} /><button className="text-danger underline">Supprimer</button></form></td>
+          <td className={`max-w-[16rem] break-all p-3 ${r.email_invalide ? "text-danger line-through" : ""}`}>{r.email_principal ?? "—"}</td>
+          <td className="whitespace-nowrap p-3">{r.telephone_principal ?? "—"}</td><td className="p-3">{r.localisation ?? "—"}</td>
+          <td className="p-3"><Badge s={r.statut_abonnement} /></td>
+          <td className="p-3"><div className="flex gap-3"><Link href={`/dashboard/${r.id}`} className="text-brand underline">Modifier</Link>
+            <form action={supprimer}><input type="hidden" name="id" value={r.id} /><BoutonConfirmer message={`Supprimer ${r.nom_entreprise} ?`} className="text-danger underline">Supprimer</BoutonConfirmer></form></div></td>
         </tr>)}
         {!liste.rows.length && <tr><td colSpan={6} className="p-6 text-center">Aucun prospect ne correspond. Modifiez la recherche ou ajoutez-en un.</td></tr>}</tbody>
       </table>
     </div>
-    <nav className="mt-4 flex items-center gap-3 text-sm">
+    <nav className="mt-4 flex flex-wrap items-center gap-3 text-sm">
       {p > 1 && <Link href={lien(p - 1)} className="btn-ghost">Précédent</Link>}
       <span>Page {p} sur {pages} ({total.rows[0].n} prospects)</span>
       {p < pages && <Link href={lien(p + 1)} className="btn-ghost">Suivant</Link>}
